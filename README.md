@@ -1,10 +1,29 @@
 # Campus Desk
 
-A lost-and-found practice board built with Python, Streamlit and SQLite. Post a fictional report, filter by item name, type and status, mark it returned, reopen it or delete a resolved report with confirmation.
+A student lost-and-found demo built with **Python**, **Streamlit** and **SQL**. Search for a lost item by name, narrow the results to found items and follow a report from open to returned.
+
+<!-- Replace this comment with a live demo link after deployment. -->
+<!-- Add your own screenshot here if available. -->
+
+## Try a report
+
+If a report for a blue bottle is available, enter `bott` in the search field and press Enter. Select **Found** to narrow the list, then switch between **Open** and **Resolved**. Select **Refresh reports** to fetch updates made by another visitor.
+
+Each report has its own ID. Two bottles with the same description can be tracked separately. Search suggests possible matches. A person must verify ownership before any real return.
+
+## Storage and access
+
+| Mode | Where reports live | Who can edit |
+| --- | --- | --- |
+| Practice | In memory until the browser session ends | The current visitor in that session |
+| Local save | A SQLite file on the laptop | The local operator |
+| Shared | A PostgreSQL database | A demo editor with the separate editor key |
+
+Anyone who can access the shared app can read its reports. Use imaginary examples. This is a learning prototype with a shared editor key. A real campus rollout would need individual accounts, permissions, moderation and claim verification.
 
 ## Run on Windows
 
-Open this folder in VS Code. Run these commands separately in PowerShell. The first two are initial setup with Python 3.12.
+Use Python 3.12. Open the repository folder in VS Code, then enter each line in PowerShell.
 
 ~~~powershell
 py -3.12 -m venv .venv
@@ -12,24 +31,35 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run app.py --server.address localhost
 ~~~
 
-Use the local address the terminal prints. Stop with Ctrl+C. For an optional single-user database that survives restarts, stop the demo and run this command in the same folder.
+Use the local URL printed by Streamlit. Stop with Ctrl+C. To use a local database, run the next command. The save flag explicitly selects SQLite even if cloud credentials are configured.
 
 ~~~powershell
 .\.venv\Scripts\python.exe -m streamlit run app.py --server.address localhost -- --save
 ~~~
 
-This creates campus.db beside board.py. Keep that file off GitHub. Demo records do not transfer into the file.
-
-## Try it
-
-Post a Lost report for Blue bottle at Library. Add a Found report for Blue bottle at Lab. Search BOTT, filter Found and mark the result returned. Switch to Resolved to reopen or delete it. Clear the search and select All and Open to return to the original view.
-
 ## How it works
 
-app.py handles the interface. board.py creates the reports table and executes parameterized SQL. The default mode holds one in-memory database per Streamlit session. Each fresh session starts empty. The local save mode uses a file on this machine.
+- `app.py` renders the page, selects a storage mode and checks editor access on the server.
+- `board.py` provides the original SQLite operations.
+- `cloud_board.py` runs parameterized PostgreSQL queries through Psycopg. Each action closes its connection on completion.
+- `setup.sql` defines the reports table and the permissions for the application role.
+- `requirements.txt` lists the versions to install.
 
-## Demo hosting
+## Host the shared demo
 
-Deploy app.py, board.py and requirements.txt together at the repository root on Streamlit Community Cloud. Use Python 3.12 and the app.py entry point. Leave the save flag off. There is no shared online board, identity verification, claim approval or moderation. Use invented data only, with no contact details, real IDs or names.
+1. Deploy this repository on Streamlit Community Cloud using `app.py` and Python 3.12.
+2. Create a new, empty Neon project. Run `setup.sql` as the project owner in the SQL Editor. This creates `public.campus_reports` and a restricted role called `campus_app`.
+3. In the same branch, reset the initial password for **campus_app** once under **Roles**. Choose **Connect**, select that role and copy its pooled connection URI.
+4. Generate a separate editor key with at least 24 random characters. Store the real values in the app's Streamlit Secrets settings. Keep credentials outside the repository.
 
-This learning project was prepared with AI assistance. Check event rules before reusing any code.
+~~~toml
+[campus]
+database_url = "<pooled PostgreSQL URI for campus_app>"
+editor_key = "<private random editor key>"
+~~~
+
+5. Open the hosted app and confirm the **Shared board** banner. Use **Editor access** to post a fictional report. Check the same link from another browser, then lock editing.
+
+Local practice rows are separate. The shared board starts empty. SQL in the repository has to be run by the project owner during setup. Pushing the file to GitHub alone does not create a table.
+
+This project was developed as a learning exercise with AI assistance.
